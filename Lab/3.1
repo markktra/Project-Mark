@@ -1,1 +1,42 @@
+n <- 61
+p <- 6
+x_bar <- c(95.52, 164.38, 55.69, 93.39, 17.98, 31.13)
+mu_0  <- c(100, 165, 56, 95, 18.5, 32)
 
+S <- matrix(c(3266.46, 1343.97, 731.54, 1175.50, 162.68, 238.37,
+              1343.97,  721.91, 324.25,  537.35,  80.17, 117.73,
+              731.54,  324.25, 179.28,  281.17,  39.15,  56.80,
+              1175.50,  537.35, 281.17,  474.98,  63.73,  94.85,
+              162.68,   80.17,  39.15,   63.73,   9.95,  13.88,
+              238.37,  117.73,  56.80,   94.85,  13.88,  21.26),
+            nrow = 6, ncol = 6, byrow = TRUE)
+
+S_inv <- solve(S)
+T2 <- n * t(x_bar - mu_0) %*% S_inv %*% (x_bar - mu_0)
+Chi_cri <- qchisq(0.05, p, lower.tail = FALSE)
+p_value <- pchisq(T2, p, lower.tail = FALSE)
+
+T2
+Chi_cri
+p_value
+
+a1 <- c(1, 0, 0, 0, 0, 0)
+term1_weight <- a1 %*% x_bar
+term2_weight <- (a1 %*% S %*% a1) / n
+lower_weight <- term1_weight - sqrt(term2_weight * Chi_cri)
+upper_weight <- term1_weight + sqrt(term2_weight * Chi_cri)
+
+simul_weight <- c(lower_weight, upper_weight)
+names(simul_weight) <- c("Lower", "Upper")
+simul_weight
+
+a2 <- c(0, 1, 0, 0, 0, 0)
+term1_length <- a2 %*% x_bar
+term2_length <- (a2 %*% S %*% a2) / n
+lower_length <- term1_length - sqrt(term2_length * Chi_cri)
+upper_length <- term1_length + sqrt(term2_length * Chi_cri)
+
+simul_length <- c(lower_length, upper_length)
+names(simul_length) <- c("Lower", "Upper")
+simul_length
+#---------------------------2----------------------------------------------
