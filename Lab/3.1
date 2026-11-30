@@ -40,3 +40,30 @@ simul_length <- c(lower_length, upper_length)
 names(simul_length) <- c("Lower", "Upper")
 simul_length
 #---------------------------2----------------------------------------------
+comm_bod  <- c(6, 6, 18, 8, 11, 34, 28, 71, 43, 33, 20)
+comm_ss   <- c(27, 23, 64, 44, 30, 75, 26, 124, 54, 30, 14)
+state_bod <- c(25, 28, 36, 35, 15, 44, 42, 54, 34, 29, 39)
+state_ss  <- c(15, 13, 22, 29, 31, 64, 30, 64, 56, 20, 21)
+
+effluent_data <- data.frame(cbind(comm_bod, comm_ss, state_bod, state_ss))
+x1 <- effluent_data[, c(1, 2)]
+x2 <- effluent_data[, c(3, 4)]
+D  <- x1 - x2 
+
+library(MVN)
+mvn(D)$multivariate_normality
+
+outliers_D <- mv_outlier(D)
+outliers_D$outlier
+outliers_D$qq_outlier_plot
+D_new <- outliers_D$newData
+mvn(D_new)$multivariate_normality
+
+install.packages(c("mvtnorm","remotes"))
+remotes::install_version("MVTests",version = "2.3.1")
+
+library(MVTests)
+mud0 <- c(0, 0)
+pair_new <- OneSampleHT2(D_new, mu0 = mud0, alpha = 0.05)
+summary(pair_new)
+pair_new$CI
