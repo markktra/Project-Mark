@@ -1,1 +1,88 @@
+#-----------------------Lab 4 -------------------------------------------------
+group <- c(rep("Control", 10), rep("Treatment", 12))
 
+A <- c(1.21, 0.92, 0.80, 0.85, 0.98, 1.15, 1.10, 1.02, 1.18, 1.09,
+       1.40, 1.17, 1.23, 1.19, 1.38, 1.17, 1.31, 1.30, 1.22, 1.00, 1.12, 1.09)
+
+B <- c(0.61, 0.43, 0.35, 0.48, 0.42, 0.52, 0.50, 0.53, 0.45, 0.40,
+       0.50, 0.39, 0.44, 0.37, 0.42, 0.45, 0.41, 0.47, 0.29, 0.30, 0.27, 0.35)
+
+C <- c(0.70, 0.71, 0.71, 0.68, 0.71, 0.72, 0.75, 0.70, 0.70, 0.69,
+       0.71, 0.69, 0.70, 0.72, 0.71, 0.70, 0.70, 0.67, 0.68, 0.70, 0.72, 0.73)
+
+data <- data.frame(group, A, B, C)
+
+# Test Normality
+library(MVN)
+mvn_test <- mvn(data, subset = "group")
+mvn_test$multivariate_normality
+
+# Test variance
+control   <- data[data$group == "Control", ]
+treatment <- data[data$group == "Treatment", ]
+
+p  <- ncol(data[, -1])
+n1 <- nrow(control)
+n2 <- nrow(treatment)
+
+# calculate with myself
+S1 <- cov(control[, -1])
+S2 <- cov(treatment[, -1])
+Spool <- (((n1 - 1) * S1) + ((n2 - 1) * S2)) / (n1 + n2 - 2)
+
+M <- ((n1 + n2 - 2) * log10(det(Spool))) - ((n1 - 1) * log10(det(S1))) - ((n2 - 1) * log10(det(S2)))
+m <- 1 - (((1 / (n1 - 1)) + (1 / (n2 - 1)) - (1 / (n1 + n2 - 2))) * (((2 * p^2) + (3 * p) - 1) / (6 * (p + 1))))
+chi2 <- 2.3026 * m * M
+
+df_box <- p * (p + 1) / 2
+chi_cri <- qchisq(0.05, df_box, lower.tail = FALSE)
+p_val_box <- pchisq(chi2, df_box, lower.tail = FALSE)
+
+chi2
+chi_cri
+p_val_box
+
+# using heplot package
+library(heplots)
+boxM(Y = data[, -1], group = data[, 1])
+
+# calculate Averange vector with myself
+xbar1 <- colMeans(control[, -1])
+xbar2 <- colMeans(treatment[, -1])
+
+T2 <- t(xbar1 - xbar2) %*% solve(((1 / n1) + (1 / n2)) * Spool) %*% (xbar1 - xbar2)
+F_cal <- ((n1 + n2 - p - 1) / ((n1 + n2 - 2) * p)) * T2
+F_cri <- qf(0.05, p, (n1 + n2 - p - 1), lower.tail = FALSE)
+p_val <- pf(F_cal, p, (n1 + n2 - p - 1), lower.tail = FALSE)
+
+T2
+F_cal
+F_cri
+p_val
+
+# using DescTools Package
+library(DescTools)
+HotellingsT2Test(cbind(A, B, C) ~ group, data = data, test = "f")
+
+##--------------------------------------------------------------------------------------------##
+
+# calculate Confident interval
+cri <- (((n1 + n2 - 2) * p) / (n1 + n2 - p - 1)) * F_cri
+
+# Confident interval for A, B และ C at 95% (Control - Treatment)
+lower_A <- (xbar1 - xbar2)[1] - sqrt(Spool[1, 1] * ((1 / n1) + (1 / n2)) * cri)
+upper_A <- (xbar1 - xbar2)[1] + sqrt(Spool[1, 1] * ((1 / n1) + (1 / n2)) * cri)
+
+lower_B <- (xbar1 - xbar2)[2] - sqrt(Spool[2, 2] * ((1 / n1) + (1 / n2)) * cri)
+upper_B <- (xbar1 - xbar2)[2] + sqrt(Spool[2, 2] * ((1 / n1) + (1 / n2)) * cri)
+
+lower_C <- (xbar1 - xbar2)[3] - sqrt(Spool[3, 3] * ((1 / n1) + (1 / n2)) * cri)
+upper_C <- (xbar1 - xbar2)[3] + sqrt(Spool[3, 3] * ((1 / n1) + (1 / n2)) * cri)
+
+# Result Table
+simul_CI <- data.frame(
+  Variable = c("A", "B", "C"),
+  Lower    = c(lower_A, lower_B, lower_C),
+  Upper    = c(upper_A, upper_B, upper_C)
+)
+simul_CI
